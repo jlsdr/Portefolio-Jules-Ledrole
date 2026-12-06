@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Me contacter - Jules Ledrole | Cours, coaching, recrutement</title>
+    <meta name="description" content="Page de contact du portfolio de Jules Ledrole : demandes de cours, de coaching et offres de CDD ou CDI.">
+    <!-- Même feuille de style que l'accueil : la charte est définie une seule fois -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- En-tête identique à l'accueil (sans la photo) -->
+    <header class="header-contact">
+        <nav class="menu" aria-label="Navigation principale">
+            <a href="./index.html">Accueil</a>
+            <a href="./index.html#competences">Compétences</a>
+            <a href="./index.html#formation">Formation</a>
+            <a href="./index.html#experiences">Expériences</a>
+            <a href="./contact.html" aria-current="page">Contact</a>
+        </nav>
+        <h1>Me contacter</h1>
+    </header>
+
+    <main>
+        <section>
+            <h2>Mes thèmes</h2>
+            <ul class="skills-list">
+                <li>Conseil en gestion et en finance</li>
+                <li>Analyse financière</li>
+                <li>Gestion de patrimoine</li>
+                <li>Excel (formules, tableaux croisés dynamiques)</li>
+                <li>Gestion de projet</li>
+                <li>Stratégie marketing</li>
+                <li>Communication digitale</li>
+            </ul>
+        </section>
+
+        <section>
+            <h2>Votre demande</h2>
+            <form id="form-contact" class="project-card form-contact">
+                <div class="champ">
+                    <label for="nom">Nom et prénom</label>
+                    <input type="text" id="nom" name="nom" required minlength="2" maxlength="80" autocomplete="name">
+                </div>
+
+                <div class="champ">
+                    <label for="email">Votre e-mail</label>
+                    <input type="email" id="email" name="email" required autocomplete="email">
+                </div>
+
+                <div class="champ">
+                    <label for="organisation">École ou entreprise <span class="facultatif">(facultatif)</span></label>
+                    <input type="text" id="organisation" name="organisation" maxlength="120" autocomplete="organization">
+                </div>
+
+                <div class="champ">
+                    <label for="message">Votre demande</label>
+                    <textarea id="message" name="message" required minlength="10" maxlength="1500"></textarea>
+                </div>
+
+                <div class="ligne">
+                    <div class="champ">
+                        <label for="date_souhaitee">Date souhaitée <span class="facultatif">(facultatif)</span></label>
+                        <input type="date" id="date_souhaitee" name="date_souhaitee">
+                    </div>
+
+                    <div class="champ">
+                        <label for="heure_souhaitee">Heure souhaitée <span class="facultatif">(facultatif)</span></label>
+                        <select id="heure_souhaitee" name="heure_souhaitee">
+                            <option value=""></option>
+                            <option value="09:00">09:00</option>
+                            <option value="12:30">12:30</option>
+                            <option value="17:00">17:00</option>
+                            <option value="18:00">18:00</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button type="submit" id="bouton-envoi" class="btn">Envoyer ma demande</button>
+
+                <!-- aria-live : le lecteur d'écran annonce le résultat de l'envoi -->
+                <div id="statut" class="statut" role="status" aria-live="polite"></div>
+            </form>
+        </section>
+    </main>
+
+    <!-- Pied de page identique à l'accueil -->
+    <footer>
+        <h2>Contact</h2>
+        <div style="margin-top: 20px; display: flex; justify-content: center; gap: 20px; flex-wrap: wrap;">
+            <a href="./index.html" class="btn" style="margin-top: 0;">Retour à l'accueil</a>
+            <a href="https://www.linkedin.com/in/jules-ledrole-1426aa383" target="_blank" rel="noopener noreferrer" aria-label="Mon profil LinkedIn (s'ouvre dans un nouvel onglet)" class="btn" style="margin-top: 0;">Mon profil LinkedIn</a>
+        </div>
+    </footer>
+
+    <script>
+        // Production URL du Webhook n8n (nœud Webhook → Production URL, chemin contact-portfolio).
+        // Aucune clé, aucun jeton, aucune adresse e-mail personnelle dans ce fichier.
+        const WEBHOOK_URL = 'REMPLACER_PAR_URL_PRODUCTION';
+
+        const CHAMPS = ['nom', 'email', 'organisation', 'message', 'date_souhaitee', 'heure_souhaitee'];
+
+        const formulaire = document.getElementById('form-contact');
+        const bouton = document.getElementById('bouton-envoi');
+        const statut = document.getElementById('statut');
+        const champDate = document.getElementById('date_souhaitee');
+
+        // Date minimum = aujourd'hui (date locale, format AAAA-MM-JJ)
+        const aujourdhui = new Date();
+        const mois = String(aujourdhui.getMonth() + 1).padStart(2, '0');
+        const jour = String(aujourdhui.getDate()).padStart(2, '0');
+        champDate.min = aujourdhui.getFullYear() + '-' + mois + '-' + jour;
+
+        // Affiche un message avec textContent (jamais innerHTML : protège contre l'injection de code)
+        function afficher(type, texte, reference) {
+            statut.className = 'statut ' + type;
+            statut.textContent = texte;
+            if (reference) {
+                const ligneRef = document.createElement('span');
+                ligneRef.className = 'reference';
+                ligneRef.textContent = 'Votre référence : ' + reference;
+                statut.appendChild(ligneRef);
+            }
+        }
+
+        formulaire.addEventListener('submit', async function (evenement) {
+            evenement.preventDefault();
+
+            if (WEBHOOK_URL === 'REMPLACER_PAR_URL_PRODUCTION') {
+                afficher('erreur', "L'adresse du webhook n'est pas encore configurée.");
+                return;
+            }
+
+            // Corps URLSearchParams construit à partir des 6 champs
+            const corps = new URLSearchParams();
+            CHAMPS.forEach(function (nomChamp) {
+                corps.append(nomChamp, formulaire.elements[nomChamp].value.trim());
+            });
+
+            bouton.disabled = true;
+            bouton.textContent = 'Envoi en cours…';
+            statut.className = 'statut';
+            statut.textContent = '';
+
+            try {
+                // POST sans en-tête personnalisé et sans mode no-cors
+                const reponse = await fetch(WEBHOOK_URL, { method: 'POST', body: corps });
+
+                let donnees = null;
+                try {
+                    donnees = await reponse.json();
+                } catch (erreurJson) {
+                    donnees = null;
+                }
+
+                if (reponse.status === 200 && donnees && donnees.ok === true) {
+                    afficher('succes', String(donnees.message || 'Demande reçue.'), String(donnees.reference || ''));
+                    formulaire.reset();
+                } else if (reponse.status === 400) {
+                    const texte = donnees && donnees.message ? String(donnees.message) : 'Vérifiez les champs du formulaire.';
+                    afficher('erreur', texte);
+                } else {
+                    afficher('erreur', "L'envoi a échoué (code " + reponse.status + '). Votre demande n\'a pas été enregistrée. Réessayez plus tard.');
+                }
+            } catch (erreurReseau) {
+                afficher('erreur', "Le serveur ne répond pas. Votre demande n'a pas été enregistrée. Réessayez plus tard.");
+            } finally {
+                bouton.disabled = false;
+                bouton.textContent = 'Envoyer ma demande';
+            }
+        });
+    </script>
+</body>
+</html>
